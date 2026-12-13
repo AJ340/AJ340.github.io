@@ -18,6 +18,8 @@
   --accent-dim: #8a6a3a;
   --accent-2: #57d9a3;    /* active / online green */
   --accent-red: #ff6b6b;  /* live / alert */
+  --musicgrid-purple: #7259ed;
+  --musicgrid-purple-hover: #8c72ff;
   --radius: 3px;
 
   --font-display: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
@@ -205,6 +207,18 @@ button { font-family: inherit; cursor: pointer; }
 .navlinks a:hover { color: var(--text); background: var(--surface-2); }
 .navlinks a.active { color: var(--accent); }
 .navlinks a.active::before { content: "> "; color: var(--accent-dim); }
+.navlinks a.musicgrid-link {
+  background: var(--musicgrid-purple);
+  border: 1px solid var(--musicgrid-purple);
+  color: #fff;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.navlinks a.musicgrid-link:hover {
+  background: var(--musicgrid-purple-hover);
+  border-color: var(--musicgrid-purple-hover);
+  color: #fff;
+}
 .nav-toggle { display: none; }
 
 @media (max-width: 720px) {
@@ -219,6 +233,7 @@ button { font-family: inherit; cursor: pointer; }
     top: 64px; left: 0; right: 0; background: var(--surface);
     border-bottom: 1px solid var(--border); padding: 8px;
   }
+  .navlinks a.musicgrid-link { margin-left: 0; text-align: center; }
 }
 
 /* ---------- module headers (section labeling) ---------- */
@@ -378,6 +393,19 @@ section:last-of-type { border-bottom: none; }
 .card-links a { color: var(--accent); border-bottom: 1px solid transparent; }
 .card-links a:hover { border-color: var(--accent); }
 .card-links .muted { color: var(--text-dim); }
+.musicgrid-card {
+  grid-column: 1 / -1;
+  background:
+    radial-gradient(circle at 88% 18%, rgba(114, 89, 237, 0.2), transparent 34%),
+    var(--surface);
+  border-color: rgba(140, 114, 255, 0.55);
+}
+.musicgrid-card::before,
+.musicgrid-card::after { border-color: var(--musicgrid-purple-hover); }
+.musicgrid-card .status-live { color: var(--musicgrid-purple-hover); }
+.musicgrid-card h3 { font-size: clamp(22px, 3vw, 30px); }
+.musicgrid-card p { max-width: 72ch; }
+.musicgrid-card .card-links a:first-child { color: var(--musicgrid-purple-hover); }
 .stack {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px;
 }
@@ -481,6 +509,16 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .post-body { max-width: 68ch; }
 .post-body p { color: var(--text-muted); margin-bottom: 18px; font-size: 16.5px; }
 .post-body h2 { margin-top: 36px; margin-bottom: 14px; font-size: 22px; }
+.post-body ul { list-style: none; margin: 0 0 24px; display: grid; gap: 10px; }
+.post-body li { color: var(--text-muted); padding-left: 20px; position: relative; }
+.post-body li::before { content: "—"; color: var(--musicgrid-purple-hover); position: absolute; left: 0; }
+.post-callout {
+  border-left: 3px solid var(--musicgrid-purple);
+  background: rgba(114, 89, 237, 0.1);
+  padding: 18px 20px;
+  margin: 28px 0;
+}
+.post-callout p:last-child { margin-bottom: 0; }
 .post-body code { font-family: var(--font-mono); background: var(--surface-2); padding: 2px 6px; border-radius: 3px; font-size: 14px; }
 .post-body pre { background: var(--surface-2); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius); overflow-x: auto; }
 

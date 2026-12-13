@@ -162,6 +162,13 @@ setInterval(tickClock, 1000);
 // --- blog post list rendering (used on blog.html) ---
 const BLOG_POSTS = [
   {
+    slug: 'blog/building-musicgrid.html',
+    date: '2026-12-13',
+    title: 'Building MusicGrid: real-time analytics without real user data',
+    excerpt: 'How I built a supportable real-time music analytics demo with React, Python, WebSockets, observability, and a deliberately synthetic data model.',
+    tags: ['react', 'python', 'realtime', 'observability']
+  },
+  {
     slug: 'blog/nas-homelab.html',
     date: '2026-07-24',
     title: 'Building a NAS I actually trust',
@@ -176,7 +183,13 @@ const BLOG_POSTS = [
     tags: ['meta', 'design']
   }
 ];
-BLOG_POSTS.sort((a, b) => new Date(b.date) - new Date(a.date));
+function parsePostDate(date) {
+  // Date-only ISO strings parse as UTC; noon keeps the intended calendar date
+  // stable for readers in every North American time zone.
+  return new Date(`${date}T12:00:00`);
+}
+
+BLOG_POSTS.sort((a, b) => parsePostDate(b.date) - parsePostDate(a.date));
 
 function renderBlogList() {
   const list = document.getElementById('blog-list');
@@ -184,7 +197,7 @@ function renderBlogList() {
   const fmt = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
   list.innerHTML = BLOG_POSTS.map((p) => `
     <div class="blog-item reveal">
-      <div class="blog-date">${fmt.format(new Date(p.date))}</div>
+      <div class="blog-date">${fmt.format(parsePostDate(p.date))}</div>
       <div>
         <h3><a href="${p.slug}">${p.title}</a></h3>
         <p>${p.excerpt}</p>
@@ -208,7 +221,7 @@ function renderLatestPostPreview() {
   const p = BLOG_POSTS[0];
   const fmt = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
   el.innerHTML = `
-    <div class="card-tag"><span>${fmt.format(new Date(p.date))}</span><span class="muted">LATEST</span></div>
+    <div class="card-tag"><span>${fmt.format(parsePostDate(p.date))}</span><span class="muted">LATEST</span></div>
     <h3><a href="${p.slug}">${p.title}</a></h3>
     <p>${p.excerpt}</p>
     <div class="card-links"><a href="${p.slug}">Read post →</a><a href="blog.html" class="muted">All posts</a></div>

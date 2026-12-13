@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Building MusicGrid: real-time analytics without real user data — Andres Quinones</title>
+<meta name="description" content="How I built MusicGrid, a real-time music analytics demo using React, Python, WebSockets, Docker, synthetic data, and observable support tooling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+<div class="statusbar">
+  <div class="wrap">
+    <div class="status-left"><span class="dot"></span><span>STATUS: ONLINE</span> · OPEN TO NETWORKING</div>
+    <div class="status-right">
+      <span id="clock">— EST · NYC</span>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">●</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M2 12h4l2-7 4 14 3-9 2 5h5" stroke="#ffb454" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      AJQ<span style="color:var(--text-dim)">/</span>SYSTEM
+    </a>
+    <button class="nav-toggle" aria-label="Toggle menu">☰</button>
+    <ul class="navlinks">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../resume.html">Resume</a></li>
+      <li><a href="../projects.html">Projects</a></li>
+      <li><a href="../blog.html" class="active">Blog</a></li>
+      <li><a href="../support.html">Support</a></li>
+      <li><a href="../contact.html">Contact</a></li>
+      <li><a class="musicgrid-link" href="https://musicgrid.theideaguy.io">MusicGrid ↗</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="eyebrow"><span class="dot-live"></span>2026-12-13 · ENGINEERING / REAL-TIME SYSTEMS</div>
+    <h1 style="font-size:clamp(26px,4vw,38px);">Building MusicGrid: real-time analytics without real user data</h1>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <article class="post-body">
+      <p>MusicGrid started with a practical question: how do you demonstrate a high-frequency analytics product without connecting it to real customers, real listening history, or a production billing system?</p>
+
+      <p>My answer was to build the whole path—from event generation to the browser—but make every identity, song, interaction, and dollar explicitly synthetic. The result is a live dashboard that behaves like an operational product while remaining safe to explore, reset, stress, and break on purpose.</p>
+
+      <div class="post-callout">
+        <p><strong>Try the live system:</strong> <a href="https://musicgrid.theideaguy.io" style="color:var(--musicgrid-purple-hover);">musicgrid.theideaguy.io →</a></p>
+        <p>The data shown in MusicGrid is generated for demonstration only. It does not represent real artists, listeners, engagement, or revenue.</p>
+      </div>
+
+      <h2>What I wanted the demo to prove</h2>
+      <p>A table of counters would have been easy, but it would not have demonstrated the hard parts of a live analytics tool. MusicGrid needed enough surface area to show how a real operator would explore and support the product:</p>
+      <ul>
+        <li>Switch between artists without reloading the application.</li>
+        <li>Compare a user-focused view with globally aggregated live metrics.</li>
+        <li>Watch plays, listeners, completion, skips, likes, saves, shares, and estimated revenue change in real time.</li>
+        <li>Choose a metric window and move from a dense grid into more granular charts.</li>
+        <li>Recover predictably when updates are delayed, dropped, or delivered faster than the interface can render them.</li>
+        <li>Explain every metric through an in-app help screen and keep the synthetic-data disclaimer visible.</li>
+      </ul>
+
+      <h2>The shape of the system</h2>
+      <p>The frontend is React and TypeScript. AG Grid handles the high-density table, while Recharts powers the more detailed visualizations. The backend is Python with FastAPI, exposing REST endpoints for initial state and support controls plus a WebSocket endpoint for streaming updates.</p>
+
+      <pre><code>Synthetic simulator
+        ↓
+Python / FastAPI state and support APIs
+        ↓ WebSocket batches
+React state → AG Grid + charts + diagnostics</code></pre>
+
+      <p>Everything runs in Docker. In production, Caddy provides the public HTTPS entry point, the frontend container serves the static React build, and the frontend proxy routes API and WebSocket traffic to the backend container. The backend remains intentionally in-memory because repeatable simulation—not long-term storage—is the purpose of the project.</p>
+
+      <h2>The bug that made the architecture better</h2>
+      <p>One of the most useful problems appeared when I opened two clients at once. Each WebSocket connection was independently asking the simulator to generate updates. That meant two tabs could advance shared counters separately, causing sequence gaps and visible flicker in the UI.</p>
+
+      <p>The fix was architectural: one shared producer now runs per active artist and fans the same update batch out to every subscribed client. Each connection still gets its own bounded queue and fault handling, but clients observing the same artist now agree on sequence and values. It is a small example of why real-time systems need a clear answer to the question, “Who owns time?”</p>
+
+      <h2>Designing for support, not just the happy path</h2>
+      <p>I wanted a problem in the demo to be diagnosable without attaching a debugger. Logs are structured and human-readable, requests carry correlation information, and OpenTelemetry support provides a path from a browser symptom to backend activity. The application also exposes a diagnostics view with connection state, recent events, sequence information, and recovery behavior.</p>
+
+      <p>The backend support APIs can control the simulator and introduce useful failure scenarios. That makes reconnection, replay, resynchronization, and backpressure testable features instead of comments describing what should happen someday.</p>
+
+      <h2>Testing the behavior people can actually see</h2>
+      <p>The test suite covers the Python API and real-time protocol, React component behavior, and full browser journeys in Chromium and WebKit. The end-to-end tests are written as readable user scenarios and mock whatever is external to the behavior under test. That matters here because “a WebSocket message arrived” is not the same as “the person looking at the dashboard saw a stable, understandable update.”</p>
+
+      <h2>What I would build next</h2>
+      <p>The current version is deliberately focused: one deployable demonstration, one in-memory source of truth, and no claim that synthetic revenue is accounting data. Natural next steps would include persistent time-series storage, authenticated roles, horizontal fan-out through a message broker, and richer traces that connect individual browser updates to their originating simulated events.</p>
+
+      <p>For now, MusicGrid does what I wanted it to do: it demonstrates a modern React and Python system under motion, makes failure visible, and stays honest about the data behind the screen.</p>
+    </article>
+
+    <div style="margin-top:40px; padding-top:24px; border-top:1px solid var(--border-soft); font-family:var(--font-mono); font-size:13px;">
+      <a href="../blog.html" style="color:var(--text-muted);">All posts</a>
+      &nbsp;·&nbsp;
+      <a href="nas-homelab.html" style="color:var(--text-muted);">← Building a NAS I actually trust</a>
+      &nbsp;·&nbsp;
+      <a href="https://musicgrid.theideaguy.io" style="color:var(--musicgrid-purple-hover);">Launch MusicGrid →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© <span id="year"></span> Andres Quinones · NYC</div>
+    <div class="social-row">
+      <a href="https://github.com/AJ340" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/aj340/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="soon" title="Not connected yet">X<span class="soon-badge">soon</span></a>
+      <a class="soon" title="Not connected yet">Instagram<span class="soon-badge">soon</span></a>
+      <a href="../contact.html">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="../assets/js/main.js"></script>
+</body>
+</html>
